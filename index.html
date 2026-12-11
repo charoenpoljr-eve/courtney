@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#fbfbfe">
 <title>A Letter for Courtney</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -247,6 +247,13 @@ h1 b{font-weight:600}
 .composer.blocked button{pointer-events:none;background:var(--muted)}
 .pav img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
 .pav::after{z-index:1}
+
+html,body,.app{overflow-x:hidden;overscroll-behavior-x:none}
+.app,.screen,.card{touch-action:pan-y}
+.card{overflow-x:hidden!important}
+body,.app,.app *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.composer input{-webkit-user-select:text;user-select:text}
+img{-webkit-user-drag:none;user-drag:none}
 </style>
 </head>
 <body>
@@ -596,14 +603,14 @@ $('share').addEventListener('click',function(){
 
 // ---- chat: type a message, Eve "can't" reply ----
 var FUNNY=['⚠️ Sorry! This chat is read-only. Eve used all her words on the letter 🥲','🚫 Message bounced: Eve is busy being awesome. Please try again never.','🔋 Eve’s reply battery is at 0%. Charging time: forever.','🤖 Auto-reply: Eve left the chat to buy more blue ink 🖊️','😅 Still can’t reply. But she definitely read it. Probably.'],fi=0;
-var sent=0,MAXMSG=2,blocked=false;
+var sent=0,MAXMSG=1,blocked=false;
 var wished=false;
 function chatReset(){sent=0;blocked=false;$('s2').classList.remove('blocked');$('s2').classList.toggle('wished',wished);$('msg').closest('.composer').classList.remove('blocked');var m=$('msg');m.disabled=true;m.value='';m.placeholder='Eve is typing…';LCARD.querySelectorAll('.me,.sys,.dots,.blk').forEach(function(x){x.remove();});}
 function chatReady(){var m=$('msg');m.disabled=blocked;m.placeholder=blocked?'🚫 You can’t message Eve':'Message Eve…';}
 function blockUser(){
   blocked=true;$('s2').classList.add('blocked');var m=$('msg');m.disabled=true;m.blur();m.value='';m.placeholder='🚫 You can’t message Eve';m.closest('.composer').classList.add('blocked');
   var d=document.createElement('div');d.className='blk';
-  d.innerHTML='<strong>🚫 Blocked from typing</strong>That’s enough messages for now! You can reach me later here:'+
+  d.innerHTML='<strong>⚠️ Warning · 🚫 Blocked</strong>Only one message is allowed, so you can’t type anymore. You can reach me later here:'+
     '<a href="tel:0816623645">📞 081-662-3645</a>'+
     '<a href="https://instagram.com/eveevevevee" target="_blank" rel="noopener">📷 Instagram: @eveevevevee</a>'+
     '<a href="mailto:charoenpoljr@gmail.com">✉️ charoenpoljr@gmail.com</a>';
@@ -617,13 +624,13 @@ function addMe(t,ok){
   if(d.animate)d.animate([{opacity:0,transform:'translateY(10px) scale(.9)'},{opacity:1,transform:'none'}],{duration:260,easing:'cubic-bezier(.2,1.4,.4,1)'});
   if(ok){setTimeout(function(){st.textContent='✓ Delivered';},400);return;}
   setTimeout(function(){st.className='fail';st.textContent='❗ Not delivered';if(navigator.vibrate)navigator.vibrate([30,40,30]);if(d.animate)d.animate([{translate:'0'},{translate:'-6px'},{translate:'6px'},{translate:'-4px'},{translate:'0'}],{duration:350});lscroll();},600);
-  setTimeout(function(){var dt=document.createElement('div');dt.className='dots';dt.innerHTML='<i></i><i></i><i></i>';LCARD.appendChild(dt);lscroll();
+  setTimeout(function(){if(sent>=MAXMSG||blocked)return;var dt=document.createElement('div');dt.className='dots';dt.innerHTML='<i></i><i></i><i></i>';LCARD.appendChild(dt);lscroll();
     setTimeout(function(){dt.remove();var sy=document.createElement('div');sy.className='sys';sy.textContent=FUNNY[fi++%FUNNY.length];LCARD.appendChild(sy);lscroll();
       if(sy.animate)sy.animate([{opacity:0,transform:'scale(.85)'},{opacity:1,transform:'none'}],{duration:300,easing:'cubic-bezier(.2,1.4,.4,1)'});},1200);},1300);
 }
 function sendMsg(){
   var m=$('msg'),t=m.value.trim();if(!t||m.disabled||blocked)return;
-  m.value='';addMe(t,false);countSend(3200);
+  m.value='';addMe(t,false);countSend(900);
 }
 function countSend(delay){
   sent++;
@@ -632,7 +639,16 @@ function countSend(delay){
 $('sendm').addEventListener('click',sendMsg);
 $('msg').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();sendMsg();}});
 $('msg').addEventListener('focus',function(){setTimeout(lscroll,300);});
-document.querySelectorAll('.reply button[data-e]').forEach(function(b){b.addEventListener('click',function(){if(blocked||sent>=MAXMSG)return;addMe(b.dataset.e,true);countSend(1400);});});
+document.querySelectorAll('.reply button[data-e]').forEach(function(b){b.addEventListener('click',function(){if(blocked||sent>=MAXMSG)return;addMe(b.dataset.e,true);countSend(700);});});
+// ---- lock: no copying, no sideways scrolling ----
+['copy','cut','contextmenu','dragstart'].forEach(function(ev){document.addEventListener(ev,function(e){e.preventDefault();});});
+document.addEventListener('selectstart',function(e){if(!(e.target.closest&&e.target.closest('.composer')))e.preventDefault();});
+function lockX(){[document.documentElement,document.body,$('app'),LCARD].forEach(function(el){if(el.scrollLeft)el.scrollLeft=0;});}
+window.addEventListener('scroll',lockX,true);
+(function(){var sx=0,sy=0;
+  document.addEventListener('touchstart',function(e){var t=e.touches[0];sx=t.clientX;sy=t.clientY;},{passive:true});
+  document.addEventListener('touchmove',function(e){var t=e.touches[0];if(Math.abs(t.clientX-sx)>Math.abs(t.clientY-sy)&&e.cancelable&&!(e.target.closest&&e.target.closest('.composer')))e.preventDefault();},{passive:false});
+})();
 </script>
 </body>
 </html>
