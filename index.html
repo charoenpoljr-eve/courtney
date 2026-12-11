@@ -264,6 +264,7 @@ img{-webkit-user-drag:none;user-drag:none}
 .peer{cursor:pointer}
 .ink{position:absolute;z-index:9;pointer-events:none;border-radius:50%;background:#1f4fb4;opacity:.85;animation:inkSplat 1.1s ease-out forwards}
 @keyframes inkSplat{from{transform:translate(0,0) scale(.3)}60%{opacity:.8}to{transform:translate(var(--dx),var(--dy)) scale(1);opacity:0}}
+.sign .penpop{right:-8px;top:auto;bottom:2px}
 </style>
 </head>
 <body>
@@ -563,7 +564,7 @@ show=function(id){
 };
 
 // ---- extras: pen, sound, reactions, stamps, save/share, parallax ----
-function addPen(el){if(!/pen!/.test(el.textContent)||el.querySelector('.penpop'))return;var p=document.createElement('span');p.className='penpop';p.textContent='🖊️';el.appendChild(p);}
+function addPen(el){if(!el.classList.contains('sign')||el.querySelector('.penpop'))return;var p=document.createElement('span');p.className='penpop';p.textContent='🖊️';el.appendChild(p);}
 var AC=null,sndOn=false,mTimer=null;
 function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC;}
 function tick(){if(!sndOn||!ac())return;var o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type='triangle';o.frequency.value=900+Math.random()*500;g.gain.setValueAtTime(.035,t);g.gain.exponentialRampToValueAtTime(.0001,t+.04);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+.05);}
@@ -676,7 +677,7 @@ function inkSplat(x,y){
 }
 LCARD.addEventListener('click',function(e){
   var pen=e.target.closest&&e.target.closest('.penpop');
-  if(pen){e.stopPropagation();var q=pt(e);inkSplat(q.x,q.y);boing(pen);if(navigator.vibrate)navigator.vibrate(15);toast('Blue ink, smooth as promised 🖊️');return;}
+  if(pen){e.stopPropagation();var q=pt(e);inkSplat(q.x,q.y);boing(pen);if(navigator.vibrate)navigator.vibrate(15);return;}
   var vc=e.target.closest&&e.target.closest('.vc');
   if(vc){
     e.preventDefault();
